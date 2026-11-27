@@ -328,6 +328,23 @@ io.on('connection', (socket) => {
     }
   });
 
+  // Live Session Chat — instant delivery to all devices in the same room (never blocked by file transfers)
+  socket.on('chat-message', ({ text, senderLabel, timestamp }) => {
+    if (!socket.currentRoom) return;
+    const cleanText = String(text || '').trim().slice(0, 4000);
+    if (!cleanText) return;
+    const room = rooms.get(socket.currentRoom);
+    if (!room) return;
+    const isHost = room.host === socket.id;
+    socket.to(socket.currentRoom).emit('chat-message', {
+      senderId: socket.id,
+      senderLabel: senderLabel || (isHost ? 'Host' : `Device ${socket.id.substring(0, 6).toUpperCase()}`),
+      isHost,
+      text: cleanText,
+      timestamp: timestamp || Date.now()
+    });
+  });
+
   // WebRTC multi-lane signaling
   socket.on('signal', ({ target, signalData }) => {
     if (arePeersInSameRoom(socket, target)) {
