@@ -360,6 +360,35 @@
         </div>
 
       </div><!-- /transfer-grid -->
+
+      <!-- Live Session Chat Box -->
+      <div class="card glass-card chat-card" id="chat-card">
+        <div class="card-header">
+          <div class="card-title">
+            <i class="ri-chat-3-line"></i> Live Session Chat
+          </div>
+          <div class="card-header-actions">
+            <span class="badge badge-outline" id="chat-status-badge">Connect to Chat</span>
+            <button class="btn btn-secondary btn-sm" type="button" id="btn-clear-chat" title="Clear Chat">
+              <i class="ri-delete-bin-line"></i> Clear
+            </button>
+          </div>
+        </div>
+        <div class="card-body chat-body">
+          <div class="chat-messages" id="chat-messages">
+            <div class="chat-empty-state" id="chat-empty-state">
+              <i class="ri-message-3-line"></i>
+              <p>Connect devices to send instant messages, notes, or links across your session.</p>
+            </div>
+          </div>
+          <div class="chat-input-row">
+            <input type="text" id="chat-input" class="chat-input" placeholder="Type a message or paste a link..." maxlength="4000" autocomplete="off" disabled>
+            <button type="button" class="btn btn-primary" id="btn-send-chat" disabled>
+              <i class="ri-send-plane-2-fill"></i> Send
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </main>
 
