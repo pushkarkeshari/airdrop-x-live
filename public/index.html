@@ -1,33 +1,533 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AirDrop-X</title>
-    <style>
-        body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; background-color: #f4f4f9; }
-        .container { background: white; padding: 20px; border-radius: 10px; box-shadow: 0px 0px 10px rgba(0,0,0,0.1); display: inline-block; }
-        button { padding: 10px 20px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
-        button:hover { background-color: #0056b3; }
-        #connectBtn { background-color: #28a745; } 
-        #connectBtn:hover { background-color: #218838; }
-        #status { margin-top: 20px; font-weight: bold; color: green; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AirDrop-X – Secure P2P Web-Based File Transfer System</title>
+  <meta name="description" content="Direct browser-based peer-to-peer file transfer. Fast, encrypted, no cloud storage required.">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+
+  <!-- Remix Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" media="print" onload="this.media='all'">
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Socket.io Client -->
+  <script src="/socket.io/socket.io.js"></script>
 </head>
 <body>
 
-    <div class="container">
-        <h2>🚀 AirDrop-X (LAN File Drop)</h2>
-        <p>Select a file to share with your peers</p>
-        
-        <input type="file" id="fileInput" />
-        <button id="connectBtn">🔌 Connect</button>
-        <button id="sendBtn">Send File</button>
+  <!-- Navigation Bar -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="#" class="brand-logo">
+        <div class="logo-icon-wrapper">
+          <i class="ri-radar-line logo-icon"></i>
+        </div>
+        <span class="brand-name">AirDrop<span class="brand-accent">-X</span></span>
+      </a>
 
-        <p id="status">Not connected yet...</p>
+      <div class="nav-links">
+        <a href="#transfer-section" class="nav-link active"><i class="ri-send-plane-fill"></i> Transfer</a>
+        <a href="#features" class="nav-link"><i class="ri-flashlight-line"></i> Features</a>
+        <a href="#security" class="nav-link"><i class="ri-shield-check-line"></i> Security</a>
+        <a href="#about" class="nav-link"><i class="ri-information-line"></i> About</a>
+      </div>
+
+      <div class="nav-status">
+        <span class="status-indicator-dot disconnected" id="nav-status-dot"></span>
+        <span class="status-text" id="nav-status-text">Disconnected</span>
+      </div>
+
+      <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle menu">
+        <i class="ri-menu-3-line"></i>
+      </button>
     </div>
+  </nav>
 
-    <script src="/socket.io/socket.io.js"></script>
-    <script src="script.js"></script>
+  <!-- Hero Section -->
+  <header class="hero-section">
+    <div class="hero-container">
+      <div class="hero-badge">
+        <i class="ri-sparkles-line"></i> Simple. Fast. Direct.
+      </div>
+      <h1 class="hero-title">
+        Secure &amp; Fast <span class="gradient-text">File Transfer.</span>
+      </h1>
+      <p class="hero-subtitle">
+        High-speed browser-to-browser multi-file sharing with end-to-end WebRTC encryption.
+        No cloud uploads. No file size caps. Connect multiple devices with one 6-digit code.
+      </p>
+
+      <div class="hero-actions">
+        <a href="#transfer-section" class="btn btn-primary btn-lg">
+          <i class="ri-upload-cloud-2-line"></i> Start File Transfer
+        </a>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat-item">
+          <div class="stat-value">0 KB/s</div>
+          <div class="stat-label">Server Storage</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <div class="stat-value">64 KB</div>
+          <div class="stat-label">Chunk Buffer Size</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <div class="stat-value">DTLS/SRTP</div>
+          <div class="stat-label">Direct P2P Encryption</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Transfer Section -->
+  <main class="main-content" id="transfer-section">
+    <div class="section-container">
+      <div class="section-header center">
+        <h2 class="section-title">P2P Transfer Control Panel</h2>
+        <p class="section-subtitle">Pair multiple devices using a 6-digit code and transfer multiple files directly browser-to-browser.</p>
+      </div>
+
+      <!-- Two-column grid -->
+      <div class="transfer-grid">
+
+        <!-- LEFT PANEL: Device Connection -->
+        <div class="card glass-card connection-card">
+          <div class="card-header">
+            <div class="card-title">
+              <i class="ri-macbook-line"></i> Device Connection
+            </div>
+            <div class="card-header-actions">
+              <span class="badge badge-outline" id="connection-badge">Ready to Pair</span>
+              <button class="btn btn-danger btn-sm hidden" id="btn-disconnect-peer" title="Disconnect">
+                <i class="ri-shut-down-line"></i> Disconnect
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+
+            <!-- Error Alert -->
+            <div class="error-alert-box hidden" id="error-alert-box">
+              <i class="ri-error-warning-fill error-icon"></i>
+              <div class="error-message" id="error-alert-text">Error message here</div>
+              <button class="btn-close-error" id="btn-close-error" aria-label="Close">
+                <i class="ri-close-line"></i>
+              </button>
+            </div>
+
+            <!-- Network Mode -->
+            <div class="network-mode-bar">
+              <label for="select-network-mode"><i class="ri-wifi-line"></i> Network Mode:</label>
+              <select id="select-network-mode" class="network-mode-select">
+                <option value="auto">Auto (Hyper TCP on LAN / P2P on Internet)</option>
+                <option value="hyper">Hyper LAN TCP (Max Speed 50-200+ MB/s)</option>
+                <option value="lan">Direct WebRTC P2P (Offline LAN)</option>
+                <option value="p2p">Direct WebRTC P2P (Internet / STUN)</option>
+              </select>
+            </div>
+
+            <!-- Tabs -->
+            <div class="connection-tabs">
+              <button class="tab-btn active" id="tab-create">
+                <i class="ri-add-circle-line"></i> Share Code
+              </button>
+              <button class="tab-btn" id="tab-join">
+                <i class="ri-login-circle-line"></i> Join Device
+              </button>
+            </div>
+
+            <!-- Create Room -->
+            <div class="tab-content active" id="view-create">
+              <p class="hint-text">Generate a 6-digit code. Multiple devices can join the same session.</p>
+
+              <div class="code-box-wrapper">
+                <div class="code-display" id="generated-code">------</div>
+                <button class="btn btn-icon btn-secondary" id="btn-copy-code" title="Copy Code">
+                  <i class="ri-file-copy-line"></i>
+                </button>
+              </div>
+
+              <div class="network-mode-bar" style="margin-bottom: 1rem; margin-top: 1rem;">
+                <label for="select-room-mode"><i class="ri-group-line"></i> Connection Limit:</label>
+                <select id="select-room-mode" class="network-mode-select">
+                  <option value="multi">Multiple Devices (1-to-N)</option>
+                  <option value="single">Single Device Only (1-to-1)</option>
+                </select>
+              </div>
+
+              <div class="action-row">
+                <button class="btn btn-primary btn-block" id="btn-generate-code">
+                  <i class="ri-refresh-line"></i> Generate New Code
+                </button>
+              </div>
+
+              <div class="qr-placeholder-box">
+                <div class="qr-icon-circle">
+                  <i class="ri-qr-code-line"></i>
+                </div>
+                <div class="qr-text">
+                  <strong>Testing on same machine?</strong>
+                  <span>Open another tab, click "Join Device", and enter this code!</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Join Room -->
+            <div class="tab-content" id="view-join">
+              <p class="hint-text">Enter the 6-digit code shown on the sender's device.</p>
+
+              <div class="input-group">
+                <label for="input-room-code">Connection Code</label>
+                <div class="input-with-icon">
+                  <i class="ri-key-2-line"></i>
+                  <input type="text" id="input-room-code" placeholder="e.g. 482910" maxlength="6" autocomplete="off">
+                </div>
+              </div>
+
+              <button class="btn btn-accent btn-block" id="btn-join-room">
+                <i class="ri-link"></i> Connect to Device
+              </button>
+            </div>
+
+            <!-- Peer Status -->
+            <div class="peer-status-box" id="peer-status-box">
+              <div class="peer-status-icon-wrapper" id="peer-icon-wrapper">
+                <i class="ri-radar-line" id="peer-status-icon"></i>
+              </div>
+              <div class="peer-status-info">
+                <div class="peer-status-title" id="peer-status-title">Awaiting Connection</div>
+                <div class="peer-status-desc" id="peer-status-desc">Generate or enter a code above to begin.</div>
+              </div>
+            </div>
+
+            <!-- Connected Devices -->
+            <div class="connected-devices-section hidden" id="connected-devices-section">
+              <div class="devices-header">
+                <span class="devices-title">Connected Devices (<span id="device-count">0</span>)</span>
+                <button class="btn btn-outline btn-sm" id="btn-select-all">Select All</button>
+              </div>
+              <div class="device-list" id="device-list">
+                <!-- injected by JS -->
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL: File Upload & Transfer -->
+        <div class="card glass-card transfer-card">
+
+          <!-- Selected Files Banner (Supports Multiple Files) -->
+          <div class="selected-file-banner hidden" id="selected-file-banner">
+            <div class="selected-file-header">
+              <div class="file-icon-box">
+                <i class="ri-file-3-line" id="selected-file-icon"></i>
+              </div>
+              <div class="file-meta">
+                <div class="file-name" id="selected-file-name">filename.ext</div>
+                <div class="file-details">
+                  <span class="file-size-badge" id="selected-file-size">0 B</span>
+                  <span class="file-type-badge" id="selected-file-type">File</span>
+                </div>
+              </div>
+              <div class="selected-file-actions">
+                <button class="btn btn-outline btn-sm" type="button" id="btn-add-more-files" title="Add More Files">
+                  <i class="ri-add-line"></i> Add More
+                </button>
+                <button class="btn-clear-file" id="btn-clear-file" title="Clear All Files">
+                  <i class="ri-close-line"></i>
+                </button>
+              </div>
+            </div>
+            <div class="selected-file-list" id="selected-file-list">
+              <!-- Multi-file items injected by JS -->
+            </div>
+          </div>
+
+          <div class="card-header">
+            <div class="card-title">
+              <i class="ri-folder-zip-line"></i> File Upload &amp; Dispatch
+            </div>
+            <span class="badge badge-info" id="transfer-mode-badge">P2P Ready</span>
+          </div>
+
+          <div class="card-body">
+
+            <!-- Dropzone -->
+            <div class="dropzone" id="dropzone">
+              <input type="file" id="file-input" class="file-input-hidden" multiple>
+              <div class="dropzone-content">
+                <div class="dropzone-icon">
+                  <i class="ri-upload-2-line"></i>
+                </div>
+                <h3>Drag &amp; Drop Files Here</h3>
+                <p>Select one or multiple files at once to share together</p>
+                <div class="supported-tags">
+                  <span>Documents</span>
+                  <span>Images</span>
+                  <span>Videos</span>
+                  <span>Archives</span>
+                  <span>Multiple Files</span>
+                </div>
+                <button class="btn btn-outline btn-sm" type="button" id="btn-browse">
+                  <i class="ri-folder-open-line"></i> Select Files
+                </button>
+              </div>
+            </div>
+
+            <!-- Sample File -->
+            <div class="sample-file-bar">
+              <span>Quick Test Sample:</span>
+              <button class="sample-chip" id="btn-sample-file">
+                <i class="ri-file-text-line"></i> Demo_Project_Presentation.pdf (12.4 MB)
+              </button>
+            </div>
+
+            <!-- Send Buttons -->
+            <div class="transfer-action-area">
+              <button class="btn btn-primary btn-block" id="btn-send-selected" disabled>
+                <i class="ri-send-plane-fill"></i> Send to Selected
+              </button>
+              <button class="btn btn-accent btn-block" id="btn-send-all" disabled>
+                <i class="ri-send-plane-2-fill"></i> Send to All
+              </button>
+            </div>
+
+            <!-- Progress Panel -->
+            <div class="progress-panel hidden" id="progress-panel">
+              <div class="progress-header">
+                <span class="progress-status" id="progress-status-text">Transferring...</span>
+                <span class="progress-percentage" id="progress-percentage">0%</span>
+              </div>
+              <div class="progress-bar-container">
+                <div class="progress-bar-fill" id="progress-bar-fill" style="width:0%"></div>
+              </div>
+              <div class="progress-stats-row">
+                <div class="stat-box">
+                  <span class="stat-box-label">Speed</span>
+                  <span class="stat-box-value" id="transfer-speed">0.0 MB/s</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-box-label">Transferred / Total</span>
+                  <span class="stat-box-value" id="transfer-bytes">0 B / 0 B</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-box-label">Time Left</span>
+                  <span class="stat-box-value" id="transfer-eta">-- sec</span>
+                </div>
+              </div>
+              <div class="cancel-row">
+                <button class="btn btn-danger btn-sm" id="btn-cancel-transfer">
+                  <i class="ri-close-circle-line"></i> Cancel Transfer
+                </button>
+              </div>
+            </div>
+
+            <!-- Completion Card -->
+            <div class="completion-card hidden" id="completion-card">
+              <div class="completion-icon">
+                <i class="ri-checkbox-circle-fill"></i>
+              </div>
+              <h3 class="completion-title" id="completion-title">File Transfer Completed!</h3>
+              <p class="completion-desc" id="completion-desc">Transferred successfully via WebRTC P2P.</p>
+              <div class="download-action-box hidden" id="download-action-box">
+                <div class="received-files-list hidden" id="received-files-list">
+                  <!-- Received file download rows injected by JS -->
+                </div>
+                <button type="button" class="btn btn-success btn-lg btn-block hidden" id="btn-download-all">
+                  <i class="ri-download-cloud-2-line"></i> Download All Files
+                </button>
+                <a href="#" class="btn btn-success btn-lg btn-block" id="btn-download-file" download>
+                  <i class="ri-download-2-line"></i> Download Received File
+                </a>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btn-reset-transfer">
+                <i class="ri-refresh-line"></i> Transfer More Files
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+      </div><!-- /transfer-grid -->
+    </div>
+  </main>
+
+  <!-- Features Section -->
+  <section class="section-padding" id="features">
+    <div class="section-container">
+      <div class="section-header center">
+        <div class="badge badge-accent">Core Capabilities</div>
+        <h2 class="section-title">Key Features of AirDrop-X</h2>
+        <p class="section-subtitle">Engineered for privacy, maximum bandwidth, and simple multi-device connectivity.</p>
+      </div>
+
+      <div class="features-grid">
+        <div class="feature-card glass-card">
+          <div class="feature-icon bg-cyan"><i class="ri-shield-flash-line"></i></div>
+          <h3>Zero Server Storage</h3>
+          <p>Files travel directly Browser-to-Browser. The server only handles signaling, never your data.</p>
+        </div>
+        <div class="feature-card glass-card">
+          <div class="feature-icon bg-purple"><i class="ri-speed-up-line"></i></div>
+          <h3>64 KB Chunk Streaming</h3>
+          <p>Optimized 64 KB chunks with backpressure detection ensures stutter-free streaming at peak throughput.</p>
+        </div>
+        <div class="feature-card glass-card">
+          <div class="feature-icon bg-blue"><i class="ri-group-line"></i></div>
+          <h3>Multi-Device &amp; Multi-File</h3>
+          <p>Select multiple files at once and share them across multiple connected devices with a single 6-digit code.</p>
+        </div>
+        <div class="feature-card glass-card">
+          <div class="feature-icon bg-green"><i class="ri-lock-password-line"></i></div>
+          <h3>DTLS &amp; SRTP Encryption</h3>
+          <p>All WebRTC DataChannel streams are natively protected with DTLS and SRTP encryption.</p>
+        </div>
+        <div class="feature-card glass-card">
+          <div class="feature-icon bg-orange"><i class="ri-global-line"></i></div>
+          <h3>Cross-Platform</h3>
+          <p>Works in any modern browser on Windows, macOS, Linux, Android, and iOS — no app needed.</p>
+        </div>
+        <div class="feature-card glass-card">
+          <div class="feature-icon bg-pink"><i class="ri-infinite-line"></i></div>
+          <h3>Unlimited File Size</h3>
+          <p>Data is streamed chunk-by-chunk directly between RAM buffers — no size limits, ever.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Security Section -->
+  <section class="section-padding bg-darker" id="security">
+    <div class="section-container">
+      <div class="section-header center">
+        <div class="badge badge-success">Privacy First</div>
+        <h2 class="section-title">Security &amp; Privacy Assurance</h2>
+        <p class="section-subtitle">Designed from the ground up around strict data minimization.</p>
+      </div>
+
+      <div class="security-box glass-card">
+        <div class="security-grid">
+          <div class="security-feature">
+            <i class="ri-shield-keyhole-line"></i>
+            <div>
+              <h4>End-to-End Encryption</h4>
+              <p>WebRTC enforces mandatory DTLS encryption preventing man-in-the-middle attacks.</p>
+            </div>
+          </div>
+          <div class="security-feature">
+            <i class="ri-delete-bin-7-line"></i>
+            <div>
+              <h4>Ephemeral Room Sessions</h4>
+              <p>Room codes auto-expire on disconnect to prevent unauthorized access.</p>
+            </div>
+          </div>
+          <div class="security-feature">
+            <i class="ri-eye-off-line"></i>
+            <div>
+              <h4>Zero Metadata Logging</h4>
+              <p>File names, content, and transfer histories are never stored on any server.</p>
+            </div>
+          </div>
+          <div class="security-feature">
+            <i class="ri-cpu-line"></i>
+            <div>
+              <h4>Client-Side Assembly</h4>
+              <p>Files are reassembled in your browser RAM with immediate garbage collection after download.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- About Section -->
+  <section class="section-padding" id="about">
+    <div class="section-container">
+      <div class="about-card glass-card">
+        <div class="about-badge">Academic Project Showcase</div>
+        <h2>About AirDrop-X System</h2>
+        <p>
+          <strong>AirDrop-X</strong> was developed as a modern college project demonstrating high-performance browser-based peer-to-peer communication. By leveraging WebRTC's <code>RTCDataChannel</code> with WebSocket signaling, AirDrop-X solves the latency and privacy challenges of cloud file sharing.
+        </p>
+        <p>Once signaling connects peers, data flows directly between devices over 64 KB memory chunks — no cloud, no middleman.</p>
+
+        <div class="tech-spec-table">
+          <div class="spec-row">
+            <span class="spec-name">Project Title</span>
+            <span class="spec-val">AirDrop-X – Secure P2P Web-Based File Transfer System</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-name">Protocol</span>
+            <span class="spec-val">WebRTC DataChannel (SCTP over DTLS) + LAN Relay Fallback</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-name">Signaling</span>
+            <span class="spec-val">Socket.io WebSockets</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-name">Chunk Size</span>
+            <span class="spec-val">64 KB (65,536 bytes) ArrayBuffer</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-name">NAT Traversal</span>
+            <span class="spec-val">Google &amp; Cloudflare STUN + Automatic ICE Restart</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="future-box">
+        <h3><i class="ri-rocket-line"></i> Future Enhancements</h3>
+        <ul class="future-list">
+          <li><i class="ri-checkbox-circle-line"></i> <strong>Native Zip Bundling:</strong> Optional one-click ZIP packaging via JSZip.</li>
+          <li><i class="ri-checkbox-circle-line"></i> <strong>Password Protected Transfers:</strong> AES-GCM 256-bit client-side encryption.</li>
+          <li><i class="ri-checkbox-circle-line"></i> <strong>Multi-Peer Mesh:</strong> Simultaneous 1-to-N broadcasting.</li>
+          <li><i class="ri-checkbox-circle-line"></i> <strong>Auto-Discovery:</strong> mDNS local Wi-Fi beaconing without room codes.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="section-container">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <a href="#" class="brand-logo">
+            <i class="ri-radar-line logo-icon"></i>
+            <span class="brand-name">AirDrop<span class="brand-accent">-X</span></span>
+          </a>
+          <p>Secure, direct, browser-to-browser P2P file transfer.</p>
+        </div>
+        <div class="footer-links-group">
+          <h4>Navigation</h4>
+          <a href="#transfer-section">File Transfer</a>
+          <a href="#features">Key Features</a>
+          <a href="#security">Security</a>
+          <a href="#about">About</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 AirDrop-X. Built with Node.js, Express, Socket.io &amp; WebRTC.</p>
+        <div class="footer-status">
+          <span class="pulse-dot"></span> System Operational
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="webrtc.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
