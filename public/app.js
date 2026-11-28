@@ -85,13 +85,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnDownloadFile    = document.getElementById('btn-download-file');
   const btnResetTransfer   = document.getElementById('btn-reset-transfer');
 
-  const chatStatusBadge    = document.getElementById('chat-status-badge');
-  const chatMessagesEl     = document.getElementById('chat-messages');
-  const chatEmptyState     = document.getElementById('chat-empty-state');
-  const chatInput          = document.getElementById('chat-input');
-  const btnSendChat        = document.getElementById('btn-send-chat');
-  const btnClearChat       = document.getElementById('btn-clear-chat');
-
   // ── Helpers ───────────────────────────────────────────────────
   function showError(msg) {
     errorAlertText.textContent = msg;
@@ -278,7 +271,6 @@ document.addEventListener('DOMContentLoaded', () => {
       updatePeerStatus('disconnected', 'Disconnected', 'Session closed. Generate or join a new session.');
       if (transferModeBadge) transferModeBadge.textContent = 'P2P Ready';
       clearSelectedFiles();
-      clearChatMessages();
       progressPanel.classList.add('hidden');
       completionCard.classList.add('hidden');
       dropzone.classList.remove('hidden');
@@ -642,7 +634,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const suffix = selectedFiles.length > 1 ? ` (${selectedFiles.length} Files)` : '';
     btnSendSelected.innerHTML = `<i class="ri-send-plane-fill"></i> Send to Selected${suffix}`;
     btnSendAll.innerHTML = `<i class="ri-send-plane-2-fill"></i> Send to All${suffix}`;
-    updateChatAvailability();
   }
 
   // ── Drag & Drop ───────────────────────────────────────────────
@@ -722,111 +713,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (bar) bar.style.display = 'none';
       if (fill) fill.style.width = '0%';
       if (label) { label.textContent = ''; label.classList.add('hidden'); }
-    });
-  });
-
-  // ── Live Session Chat ─────────────────────────────────────────
-  function isChatConnected() {
-    if (rtcManager.isHost) return deviceUIList.size > 0;
-    return !!currentRoomCode && peerStatusTitle.textContent.includes('Connected');
-  }
-
-  function updateChatAvailability() {
-    if (!chatInput || !btnSendChat || !chatStatusBadge) return;
-    const ready = isChatConnected();
-    chatInput.disabled = !ready;
-    btnSendChat.disabled = !ready;
-    if (ready) {
-      chatStatusBadge.textContent = 'Live Chat';
-      chatStatusBadge.className = 'badge badge-success';
-    } else {
-      chatStatusBadge.textContent = 'Connect to Chat';
-      chatStatusBadge.className = 'badge badge-outline';
-    }
-  }
-
-  function clearChatMessages() {
-    if (!chatMessagesEl) return;
-    chatMessagesEl.innerHTML = '';
-    if (chatEmptyState) {
-      chatEmptyState.classList.remove('hidden');
-      chatMessagesEl.appendChild(chatEmptyState);
-    }
-  }
-
-  function formatChatTime(ts) {
-    const d = new Date(ts || Date.now());
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  }
-
-  function linkifyText(escapedText) {
-    return escapedText.replace(
-      /(https?:\/\/[^\s<]+)/g,
-      '<a href="$1" target="_blank" rel="noopener noreferrer" class="chat-link">$1</a>'
-    );
-  }
-
-  function appendChatMessage({ senderLabel, text, timestamp, isSelf }) {
-    if (!chatMessagesEl) return;
-    if (chatEmptyState) chatEmptyState.classList.add('hidden');
-
-    const row = document.createElement('div');
-    row.className = `chat-msg ${isSelf ? 'chat-msg-self' : 'chat-msg-peer'}`;
-    const safeHtml = linkifyText(escapeHtml(text));
-
-    row.innerHTML = `
-      <div class="chat-msg-meta">
-        <span class="chat-msg-sender">${escapeHtml(senderLabel)}</span>
-        <span class="chat-msg-time">${formatChatTime(timestamp)}</span>
-      </div>
-      <div class="chat-msg-bubble">
-        <div class="chat-msg-text">${safeHtml}</div>
-        <button type="button" class="chat-copy-btn" title="Copy message">
-          <i class="ri-file-copy-line"></i>
-        </button>
-      </div>
-    `;
-
-    const copyBtn = row.querySelector('.chat-copy-btn');
-    copyBtn.addEventListener('click', () => {
-      navigator.clipboard.writeText(text).then(() => {
-        copyBtn.innerHTML = '<i class="ri-check-line"></i>';
-        setTimeout(() => { copyBtn.innerHTML = '<i class="ri-file-copy-line"></i>'; }, 1500);
-      }).catch(() => {});
-    });
-
-    chatMessagesEl.appendChild(row);
-    chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
-  }
-
-  function sendChatMessage() {
-    if (!chatInput || !isChatConnected()) return;
-    const text = chatInput.value.trim();
-    if (!text) return;
-    const timestamp = Date.now();
-    const senderLabel = rtcManager.isHost ? 'Host' : `Device ${(socket.id || '').substring(0, 6).toUpperCase()}`;
-    socket.emit('chat-message', { text, senderLabel, timestamp });
-    appendChatMessage({ senderLabel: 'You', text, timestamp, isSelf: true });
-    chatInput.value = '';
-    chatInput.focus();
-  }
-
-  btnSendChat && btnSendChat.addEventListener('click', sendChatMessage);
-  chatInput && chatInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      sendChatMessage();
-    }
-  });
-  btnClearChat && btnClearChat.addEventListener('click', clearChatMessages);
-
-  socket.on('chat-message', (msg) => {
-    if (!msg || !msg.text) return;
-    appendChatMessage({
-      senderLabel: msg.senderLabel || 'Device',
-      text: msg.text,
-      timestamp: msg.timestamp,
-      isSelf: false
     });
   });
 
